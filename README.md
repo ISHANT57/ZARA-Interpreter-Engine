@@ -1,69 +1,103 @@
-# 🌟 ZARA Language Interpreter
+# ZARA Interpreter Engine
 
-<div align="center">
+A tree-walking interpreter for ZARA, a small scripting language, written in plain Java with no dependencies.
 
-**A Mini Programming Language — Built in Pure Java**
+![Java](https://img.shields.io/badge/Java-9%2B-ED8B00?logo=openjdk&logoColor=white)
+![Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)
 
-[![Java](https://img.shields.io/badge/Java-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)](https://www.java.com/)
-[![University Project](https://img.shields.io/badge/Sitare%20University-Advanced%20OOP-blue?style=for-the-badge)](https://univ.sitare.org/)
-[![License](https://img.shields.io/badge/License-MIT-green.svg?style=for-the-badge)](https://mit-license.org/)
+> Looking for the browser version? [Zara-Interpreter-IDE](https://github.com/ISHANT57/Zara-Interpreter-IDE) wraps a copy of this interpreter in a Spring Boot + React web IDE. Live demo: https://zara-interpreter-ide-zbaf.onrender.com
 
-*Create. Interpret. Execute. — Your journey into language design starts here.*
+## Overview
 
-[📖 Syntax Guide](#-zara-syntax) • [🚀 Quick Start](#-quick-start) • [📚 Examples](#-examples) • [🏗️ Architecture](#-project-architecture)
+ZARA (**Z**ero-ceremony **A**rithmetic and **R**easoning **A**ssembler) is a minimal language with variables, arithmetic, strings, conditionals and counted loops. This repository holds the core engine: a hand-written tokenizer, a recursive-descent parser that builds an AST, and an interpreter that executes it against a variable environment. You write a `.zara` file and run it from the command line. It was built as a team project for the Advanced OOP in Java course at Sitare University.
 
-</div>
+## Language features
 
----
+- `set` for variables: `set x = 10`. Values are numbers (stored as doubles) or strings.
+- `show` prints any expression. Whole numbers print without a decimal point (`16`, not `16.0`).
+- Arithmetic `+ - * /` with `*` and `/` binding tighter than `+` and `-`, and parentheses for grouping.
+- Double-quoted strings with escapes `\" \n \t \\`. `+` concatenates when either side is a string.
+- Comparisons `>`, `<` and `==`, which produce `true` or `false`.
+- `when <condition>:` runs the next statement if the condition is true; an optional `else:` runs one statement otherwise.
+- `loop <n>:` repeats its body `n` times (`n` must be a non-negative integer literal).
+- Errors are reported with a message, e.g. `[ZARA ERROR] Variable not defined: x`.
 
-## ✨ What is ZARA?
+```zara
+set name = "ZARA"
+set score = 85
+show "Hello, " + name
+show (score + 15) / 2
 
-**ZARA** stands for **Z**ero-ceremony **A**rithmetic and **R**easoning **A**ssembler.
+when score > 50:
+    show "Pass"
+else:
+    show "Fail"
 
-It's a small, clean, minimal programming language — like Python but even simpler. You write code in ZARA, and your Java-built interpreter reads it, understands it, and runs it — line by line.
+set i = 1
+loop 3:
+    show i * i
+    set i = i + 1
+```
 
-When you're done, a user can write a `.zara` file, run your program, and see real output on screen. That is not a toy exercise — that is genuinely impressive software.
+Output:
 
-> 🎯 **Learning Goal**: This project teaches you how programming languages work under the hood. You'll build a complete interpreter from scratch, understanding tokenization, parsing, and execution.
+```
+Hello, ZARA
+50
+Pass
+1
+4
+9
+```
 
----
+### Current limitations
 
-## 🎯 Features
+The language is deliberately small. These are worth knowing before you write a program:
 
-- ✅ **Variables & Assignment** - Simple `set` keyword for variable declaration
-- ✅ **Arithmetic Operations** - Full support for `+`, `-`, `*`, `/` with proper precedence
-- ✅ **String Handling** - Double-quoted strings with concatenation
-- ✅ **Conditional Logic** - `when` statements for decision making
-- ✅ **Loop Constructs** - `loop` with iteration count
-- ✅ **Output Display** - `show` command for printing values and text
-- ✅ **Clean Syntax** - Minimal, readable language design
+- No comments: `#` is rejected by the tokenizer.
+- Indentation and newlines are ignored. A `when` or `else` branch is a single statement, and a `loop` body runs to the end of the file, so put loops last.
+- `>`, `<` and `==` share precedence with `+` and `-` (evaluated left to right), so use parentheses in mixed expressions.
+- No unary minus (`set x = -1` fails), no `>=`, `<=`, `!=`, functions, or arrays.
 
----
+## Tech stack
 
-## 🚀 Quick Start
+- Java (JDK 9 or newer), standard library only
+- No build tool: compiled directly with `javac`
 
-### Prerequisites
-- Java 8 or higher
-- Basic understanding of OOP concepts
+## How it works
 
-### Running the Interpreter
+```mermaid
+flowchart LR
+    A[".zara source"] --> B["Tokenizer<br/>source to tokens"]
+    B --> C["Parser<br/>tokens to AST"]
+    C --> D["Interpreter<br/>executes instructions"]
+    D --> E["Environment<br/>variable store"]
+    D --> F["stdout"]
+```
 
-1. **Clone and navigate to the project:**
-   ```bash
-   cd ZARA-Interpreter-Engine
-   ```
+1. **Tokenizer** (`Tokenizer.java`) scans the source character by character and emits `Token`s: keywords (`set`, `show`, `when`, `else`, `loop`), numbers, strings, identifiers and operators, each with its line number.
+2. **Parser** (`Parser.java`) is a recursive-descent parser. Statements become `Instruction` objects (`AssignInstruction`, `PrintInstruction`, `IfInstruction`, `RepeatInstruction`); expressions become `Expression` nodes (`NumberNode`, `StringNode`, `VariableNode`, `BinaryOpNode`).
+3. **Interpreter** (`Interpreter.java`) runs the pipeline and calls `execute()` on each instruction. Expressions are evaluated recursively through `evaluate()`, reading and writing variables in an `Environment` (a `HashMap`).
 
-2. **Compile the Java files:**
-   ```bash
-   javac src/*.java
-   ```
+`Main.java` is the CLI entry point: it reads the file, runs it, and prints any error.
 
-3. **Run a ZARA program:**
-   ```bash
-   java -cp src Main examples/program1_arithmetic.zara
-   ```
+## Getting started
 
-### Expected Output:
+**Prerequisites:** JDK 9 or newer (`java -version` to check). Nothing else.
+
+```bash
+git clone https://github.com/ISHANT57/ZARA-Interpreter-Engine.git
+cd ZARA-Interpreter-Engine
+
+# compile
+javac -d out src/*.java
+
+# run a sample program
+java -cp out Main examples/program1_arithmetic.zara
+```
+
+Expected output:
+
 ```
 ╔══════════════════════════════╗
 ║    ZARA Language Interpreter  ║
@@ -77,225 +111,33 @@ When you're done, a user can write a `.zara` file, run your program, and see rea
 >>> Done!
 ```
 
----
+The other samples are `program2_strings.zara`, `program3_conditional.zara` and `program4_loop.zara`.
 
-## 📖 ZARA Syntax
+### Tests
 
-### Variables
-```zara
-set x = 10
-set name = "Hello World"
+The repo has two small test harnesses that print their results to the console:
+
+```bash
+java -cp out TokenizerTest    # prints the token stream for a few inputs
+java -cp out ExpressionTest   # evaluates x + y * 2 and checks it equals 16
 ```
 
-### Arithmetic Operations
-```zara
-set result = x + y * 2  # Follows standard precedence
-set total = (a + b) * c # Parentheses supported
-```
-
-### Output
-```zara
-show result           # Display variable value
-show "Hello ZARA"     # Display string literal
-```
-
-### Conditionals
-```zara
-when score > 50:
-    show "Pass"
-```
-
-### Loops
-```zara
-set i = 1
-loop 4:
-    show i
-    set i = i + 1
-```
-
----
-
-## 📚 Examples
-
-### Program 1: Arithmetic & Variables
-```zara
-set x = 10
-set y = 3
-set result = x + y * 2
-show result
-```
-**Output:** `16`
-
-### Program 2: String Operations
-```zara
-set name = "Sitare"
-show name
-show "Hello from ZARA"
-```
-**Output:**
-```
-Sitare
-Hello from ZARA
-```
-
-### Program 3: Conditional Logic
-```zara
-set score = 85
-when score > 50:
-    show "Pass"
-```
-**Output:** `Pass`
-
-### Program 4: Loop Construct
-```zara
-set i = 1
-loop 4:
-    show i
-    set i = i + 1
-```
-**Output:**
-```
-1
-2
-3
-4
-```
-
----
-
-## 🏗️ Project Architecture
+## Project structure
 
 ```
 ZARA-Interpreter-Engine/
-├── src/
-│   ├── Main.java              # Entry point, file I/O
-│   ├── Interpreter.java       # Main execution engine
-│   ├── Parser.java            # Syntax analysis & AST building
-│   ├── Tokenizer.java         # Lexical analysis
-│   ├── Token.java             # Token representation
-│   ├── TokenType.java         # Token type definitions
-│   ├── Environment.java       # Variable storage & scope
-│   ├── Instruction.java       # Base instruction class
-│   ├── AssignInstruction.java # Variable assignment
-│   ├── PrintInstruction.java  # Output instruction
-│   ├── IfInstruction.java     # Conditional execution
-│   ├── RepeatInstruction.java # Loop execution
-│   ├── Expression.java        # Expression evaluation
-│   ├── BinaryOpNode.java      # Binary operations
-│   ├── NumberNode.java        # Numeric literals
-│   ├── StringNode.java        # String literals
-│   ├── VariableNode.java      # Variable references
-│   └── *Test.java             # Unit tests
-├── examples/
-│   ├── program1_arithmetic.zara
-│   ├── program2_strings.zara
-│   ├── program3_conditional.zara
-│   └── program4_loop.zara
-├── ZARA_SYNTAX.md             # Language reference
-└── README.md                  # This file
+├── src/            # all Java sources: Main, Tokenizer, Parser, Interpreter,
+│                   # Environment, AST nodes, instructions, test harnesses
+├── examples/       # sample .zara programs
+├── ZaraB/          # design notes, bug analyses, proposed features, viva prep
+└── ZARA_SYNTAX.md  # short language reference
 ```
 
-### Core Components
+## Roadmap
 
-1. **Tokenizer** - Breaks source code into tokens
-2. **Parser** - Builds Abstract Syntax Tree (AST)
-3. **Interpreter** - Executes the AST with environment management
-4. **Environment** - Manages variable storage and scope
+Ideas and fixes written up in `ZaraB/` but not yet in the engine:
 
----
-
-## 🧪 Testing
-
-Run the test suite:
-```bash
-javac src/*.java
-java -cp src Test
-```
-
-Individual component tests:
-```bash
-java -cp src TokenizerTest
-java -cp src ExpressionTest
-```
-
----
-
-## 📋 Development Tips
-
-### Build Incrementally
-- ✅ Start with Tokenizer (break up single lines)
-- ✅ Then Parser (handle one instruction type)
-- ✅ Finally Interpreter (execute correctly)
-- ✅ Test with simplest programs first
-
-### Work Division Strategy
-- **Member 1**: Tokenizer & Token classes
-- **Member 2**: Parser & Expression classes
-- **Member 3**: Interpreter & Instruction classes
-- **All members**: Must understand entire codebase for viva
-
-### Error Handling
-- Read Java exception messages carefully
-- They tell you exactly what's wrong and where
-- Don't randomly change code hoping to fix issues
-
----
-
-## 🎓 Academic Context
-
-This project is part of the **Advanced OOP in Java** course at **Sitare University**.
-
-### Learning Objectives
-- Understanding interpreter architecture
-- Implementing lexical analysis
-- Building recursive descent parsers
-- Managing execution environments
-- Handling operator precedence
-- Creating domain-specific languages
-
-### Assessment
-- **Code Submission**: Complete, working interpreter
-- **Viva Examination**: 15-minute oral defense (all team members)
-- **Individual Evaluation**: Each member explains their code sections
-
----
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-### Code Style
-- Follow Java naming conventions
-- Add comments for complex logic
-- Write unit tests for new features
-- Keep methods focused and single-purpose
-
----
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](https://mit-license.org/) file for details.
-
----
-
-## 🙏 Acknowledgments
-
-- **Sitare University** for the challenging and educational project
-- **Advanced OOP Course** instructors for guidance
-- **Java Community** for the robust platform
-
----
-
-<div align="center">
-
-**Happy Coding! 🚀**
-
-*Built with ❤️ by ZARA Interpreter Team*
-
-</div>
-
-
+- Separate precedence levels for comparisons and arithmetic
+- Block-scoped bodies for `when` and `loop` (correct nested loops)
+- A loop iteration limit / execution timeout
+- Arrays, string slicing, functions and dictionaries
